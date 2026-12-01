@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Context Usage</title>
+  <script src="/preload.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-page: var(--background, #111214);
+      --bg-card: var(--card, #1a1b1e);
+      --text-main: var(--foreground, #f4f4f5);
+      --text-muted: var(--muted-foreground, #a1a1aa);
+      --border-subtle: var(--border, #2e3035);
+      --accent-ok: #10b981;
+      --accent-cached: #10b981;
+      --accent-input: #3b82f6;
+      --accent-output: #a855f7;
+      --accent-warn: #f59e0b;
+      --accent-danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Google Sans Flex", "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 14px auto 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Shared Card Style */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .session-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .back-parent-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-parent-btn:hover {
+      background: rgba(59, 130, 246, 0.18);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .updated-at {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 3px 9px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .refresh-btn:active {
+      transform: scale(0.97);
+    }
+
+    .refresh-icon {
+      width: 12px;
+      height: 12px;
+      transition: transform 0.35s ease;
+    }
+
+    .refresh-btn.spinning .refresh-icon {
+      transform: rotate(360deg);
+    }
+
+    /* Inner Box Style */
+    .metric-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .top-summary-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+    }
+
+    .usage-hero-box {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+    }
+
+    .ring-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .ring-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .ring-svg {
+      width: 24px;
+      height: 24px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 2.5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent-ok);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.25s ease;
+    }
+
+    .usage-hero-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .segmented-bar-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .segmented-bar {
+      width: 100%;
+      height: 8px;
+      background: #27272a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 1px;
+    }
+
+    .checkpoint-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #f59e0b;
+      border-radius: 2px;
+      box-shadow: 0 0 4px rgba(245, 158, 11, 0.8);
+      pointer-events: auto;
+      cursor: help;
+      transition: left 0.3s ease;
+    }
+
+    .seg-cached {
+      background: var(--accent-cached);
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .seg-input {
+      background: var(--accent-input);
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .seg-output {
+      background: var(--accent-output);
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Subagents list */
+    .subagents-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .subagent-row {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .subagent-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .subagent-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .subagent-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .subagent-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subagent-badge {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #a1a1aa;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .subagent-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-subagents {
+      font-size: 12px;
+      color: #71717a;
+      background: rgba(255, 255, 255, 0.015);
+      border: 1px dashed rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    /* Turn growth sparkline */
+    .sparkline-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 56px;
+      padding-top: 6px;
+    }
+
+    .spark-bar {
+      flex: 1;
+      background: rgba(16, 185, 129, 0.35);
+      border-top: 2px solid #10b981;
+      border-radius: 3px 3px 0 0;
+      min-height: 4px;
+      transition: height 0.25s ease, background 0.15s ease;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .spark-bar:hover {
+      background: rgba(16, 185, 129, 0.7);
+    }
+
+    /* Controls bar */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    select {
+      background: #1e1f23;
+      color: var(--text-main);
+      border: 1px solid #32343a;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: #52525b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Section -->
+    <div class="card">
+      <div class="card-header">
+        <div class="header-title-wrap">
+          <button id="back-parent-btn" type="button" class="back-parent-btn" title="Return to parent conversation">
+            ← Parent
+          </button>
+          <span id="session-title" class="session-title">Session Context Usage</span>
+        </div>
+        <div class="header-right">
+          <span id="updated-at" class="updated-at">Updated just now</span>
+          <button id="refresh-btn" type="button" class="refresh-btn" title="Refresh session context usage now">
+            <svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+            <span id="live-status">Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-summary-grid">
+        <div class="metric-box usage-hero-box">
+          <button id="ring-btn" type="button" class="ring-btn" title="Refresh context usage">
+            <svg class="ring-svg" viewBox="0 0 24 24">
+              <circle class="ring-track" cx="12" cy="12" r="9"></circle>
+              <circle id="ring-arc" class="ring-progress" cx="12" cy="12" r="9"
+                      stroke-dasharray="56.55" stroke-dashoffset="56.55"></circle>
+            </svg>
+          </button>
+          <div class="usage-hero-text">
+            <div class="metric-label">
+              <span id="status-dot" class="dot" style="background: var(--accent-ok)"></span>
+              <span>Context Used</span>
+            </div>
+            <div id="tooltip-pill" class="metric-val">0.0% · 0.0K / 1048.6K</div>
+            <div id="sub-context-used" class="metric-sub">0.0K of 1048.6K context used</div>
+          </div>
+        </div>
+
+        <div class="metric-box" style="justify-content: center;">
+          <div class="metric-label">
+            <span class="dot" style="background: #e4e4e7"></span>
+            <span>Active Model</span>
+          </div>
+          <div id="model-name" class="metric-val">Gemini 4 Argon</div>
+          <div id="turn-badge" class="metric-sub">0 turns</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Section: Segmented Context Window Breakdown -->
+    <div class="card">
+      <div class="card-header">
+        <span>Context Window Breakdown</span>
+        <span id="remaining-readout">1048.6K free (100%)</span>
+      </div>
+
+      <div class="segmented-bar-wrap">
+        <div class="segmented-bar" title="Green: Cached Context | Blue: New Input | Purple: Output">
+          <div id="bar-cached" class="seg-cached" style="width: 0%"></div>
+          <div id="bar-input" class="seg-input" style="width: 0%"></div>
+          <div id="bar-output" class="seg-output" style="width: 0%"></div>
+        </div>
+        <div id="checkpoint-marker" class="checkpoint-marker" style="left: 48.83%;" title="Auto-Checkpoint Threshold: 512.0K"></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: var(--accent-cached)"></span>
+            <span>Cached Context</span>
+          </div>
+          <div id="val-cached" class="metric-val">0.0K</div>
+          <div id="sub-cache-hit" class="metric-sub">0.0% cache hit ratio</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: var(--accent-input)"></span>
+            <span>New Input Tokens</span>
+          </div>
+          <div id="val-input" class="metric-val">0.0K</div>
+          <div id="sub-input" class="metric-sub">Latest turn delta</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: var(--accent-output)"></span>
+            <span>Latest Turn Output</span>
+          </div>
+          <div id="val-output" class="metric-val">0.0K</div>
+          <div id="sub-cum-output" class="metric-sub">0.0K cumulative output</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: #e4e4e7"></span>
+            <span>Session Activity</span>
+          </div>
+          <div id="val-steps" class="metric-val">0 steps</div>
+          <div id="sub-tools" class="metric-sub">0 tool calls</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model Context Limits Section -->
+    <div class="card">
+      <div class="card-header">
+        <span>Model Context Limits</span>
+        <span id="checkpoint-status-readout">0.0% of 512.0K checkpoint</span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: #10b981"></span>
+            <span>Max Context Window</span>
+          </div>
+          <div id="val-max-context" class="metric-val">1048.6K</div>
+          <div id="sub-max-context" class="metric-sub">1,048,576 maxTokens</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: #f59e0b"></span>
+            <span>Auto-Checkpoint Limit</span>
+          </div>
+          <div id="val-checkpoint-limit" class="metric-val">512.0K</div>
+          <div id="sub-until-checkpoint" class="metric-sub">512.0K until auto-compact</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: #3b82f6"></span>
+            <span>Checkpoint Usage</span>
+          </div>
+          <div id="val-checkpoint-pct" class="metric-val">0.0%</div>
+          <div id="sub-checkpoint-ratio" class="metric-sub">0.0K / 512.0K threshold</div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-label">
+            <span class="dot" style="background: #a855f7"></span>
+            <span>Max Output Tokens</span>
+          </div>
+          <div id="val-max-output" class="metric-val">65.5K</div>
+          <div id="sub-max-output" class="metric-sub">65,536 maxOutputTokens</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Turn-by-Turn Context Growth -->
+    <div class="card">
+      <div class="card-header">
+        <span>Context Growth by Turn</span>
+        <span id="spark-hover-label">Latest turns</span>
+      </div>
+      <div id="sparkline" class="sparkline-bars"></div>
+    </div>
+
+    <!-- Session Control -->
+    <div class="controls-row">
+      <label style="display:flex;align-items:center;gap:6px;width:100%;">
+        <span>Session:</span>
+        <select id="session-select" title="Select conversation session" style="flex:1;"></select>
+      </label>
+    </div>
+
+    <!-- Auto-Checkpoint Explanation Card -->
+    <div class="card" style="padding: 12px 14px; gap: 6px;">
+      <div class="card-header" style="font-size: 11.5px;">
+        <span>What Happens at Auto-Checkpoint?</span>
+        <span>/compact</span>
+      </div>
+      <p style="font-size: 11.5px; color: #8e9196; line-height: 1.48;">
+        When context usage reaches the <strong>Auto-Checkpoint Limit</strong> (e.g. 512.0K on Gemini 4 or 256.0K on Claude 5.5), Antigravity automatically summarizes older tool outputs and reasoning steps into a compact checkpoint while preserving your recent prompts, active tasks, subagents, and artifacts. Your full chat scrollback and transcript remain intact while active context drops back down.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const CIRCUMFERENCE = 2 * Math.PI * 9; // r=9 => 56.5487
+      const MINI_CIRC = 2 * Math.PI * 8;     // r=8 => 50.2655
+      const $ = (id) => document.getElementById(id);
+      const params = new URLSearchParams(location.search);
+
+      let selectedConvId = window.sidecar?.conversationId || params.get('conversationId') || '';
+      let currentParentId = null;
+
+      function fmtK(tokens) {
+        const k = (Number(tokens) || 0) / 1000;
+        return `${k.toFixed(1)}K`;
+      }
+
+      async function apiGet(path) {
+        const f = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+        const res = await f(path, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      function getNativeModelLimits(modelId, serverLimits) {
+        if (serverLimits && serverLimits.maxTokens) {
+          return serverLimits;
+        }
+        const m = String(modelId || 'gemini-4-argon-medium').toLowerCase();
+        if (m.includes('claude') || m.includes('sonnet') || m.includes('opus') || m.includes('haiku')) {
+          return { maxTokens: 1000000, maxOutputTokens: 128000, checkpointLimit: 256000, checkpoint1mLimit: 840000 };
+        }
+        if (m.includes('gpt-oss') || m.includes('120b')) {
+          return { maxTokens: 131072, maxOutputTokens: 32768, checkpointLimit: 80000, checkpoint1mLimit: null };
+        }
+        if (m.includes('3.8-flash')) {
+          return { maxTokens: 1048576, maxOutputTokens: 65536, checkpointLimit: 256000, checkpoint1mLimit: null };
+        }
+        if (m.includes('flash-lite') || m.includes('2.5-') || m.includes('3-flash')) {
+          return { maxTokens: 1048576, maxOutputTokens: 65535, checkpointLimit: 128000, checkpoint1mLimit: null };
+        }
+        if (m.includes('carbon') || m.includes('neon') || m.includes('hydrogen')) {
+          return { maxTokens: 1048576, maxOutputTokens: 262144, checkpointLimit: 512000, checkpoint1mLimit: null };
+        }
+        return { maxTokens: 1048576, maxOutputTokens: 65536, checkpointLimit: 512000, checkpoint1mLimit: null };
+      }
+
+      function accentColorForPct(pct) {
+        if (pct >= 85) return 'var(--accent-danger)';
+        if (pct >= 65) return 'var(--accent-warn)';
+        return 'var(--accent-ok)';
+      }
+
+      function renderSubagents(data) {
+        const listEl = $('subagents-list');
+        const readoutEl = $('subagents-summary-readout');
+        const subs = Array.isArray(data.subagents) ? data.subagents : [];
+        const sum = data.subagentsSummary || {};
+
+        if (subs.length === 0) {
+          readoutEl.textContent = '0 subagents';
+          listEl.innerHTML = '<div class="empty-subagents">No subagents spawned in this session</div>';
+          return;
+        }
+
+        const runningText = sum.runningCount > 0 ? ` (${sum.runningCount} running)` : '';
+        readoutEl.textContent = `${subs.length} subagent${subs.length === 1 ? '' : 's'}${runningText} · ${fmtK(sum.usedContextTokens || 0)} ctx / ${fmtK(sum.cumulativeTokens || 0)} total`;
+
+        listEl.innerHTML = '';
+        for (const sub of subs) {
+          const row = document.createElement('div');
+          row.className = 'subagent-row';
+          row.title = `Click to inspect subagent ${sub.id}`;
+          row.addEventListener('click', () => {
+            selectedConvId = sub.id;
+            poll(true);
+          });
+
+          const left = document.createElement('div');
+          left.className = 'subagent-left';
+
+          const pct = sub.contextLimit > 0 ? (sub.usedTokens / sub.contextLimit) * 100 : 0;
+          const clamped = Math.max(0, Math.min(100, pct));
+          const offset = MINI_CIRC - (clamped / 100) * MINI_CIRC;
+          const stroke = accentColorForPct(clamped);
+
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('width', '22');
+          svg.setAttribute('height', '22');
+          svg.setAttribute('viewBox', '0 0 20 20');
+          svg.style.transform = 'rotate(-90deg)';
+          svg.style.flexShrink = '0';
+
+          const track = document.createElementNS(svgNS, 'circle');
+          track.setAttribute('cx', '10');
+          track.setAttribute('cy', '10');
+          track.setAttribute('r', '8');
+          track.setAttribute('fill', 'none');
+          track.setAttribute('stroke', 'rgba(255,255,255,0.12)');
+          track.setAttribute('stroke-width', '2.3');
+          svg.appendChild(track);
+
+          const arc = document.createElementNS(svgNS, 'circle');
+          arc.setAttribute('cx', '10');
+          arc.setAttribute('cy', '10');
+          arc.setAttribute('r', '8');
+          arc.setAttribute('fill', 'none');
+          arc.setAttribute('stroke', stroke);
+          arc.setAttribute('stroke-width', '2.4');
+          arc.setAttribute('stroke-linecap', 'round');
+          arc.style.strokeDasharray = MINI_CIRC.toFixed(2);
+          arc.style.strokeDashoffset = offset.toFixed(2);
+          svg.appendChild(arc);
+          left.appendChild(svg);
+
+          const info = document.createElement('div');
+          info.className = 'subagent-info';
+
+          const titleRow = document.createElement('div');
+          titleRow.className = 'subagent-title';
+
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          dot.style.background = sub.isRunning ? '#10b981' : '#71717a';
+          titleRow.appendChild(dot);
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = sub.role || sub.title || sub.id.slice(0, 8);
+          nameSpan.style.overflow = 'hidden';
+          nameSpan.style.textOverflow = 'ellipsis';
+          titleRow.appendChild(nameSpan);
+
+          if (sub.agentType) {
+            const badge = document.createElement('span');
+            badge.className = 'subagent-badge';
+            badge.textContent = sub.agentType;
+            titleRow.appendChild(badge);
+          }
+
+          const subMeta = document.createElement('div');
+          subMeta.className = 'metric-sub';
+          subMeta.textContent = `${sub.modelDisplayName} · ${sub.totalTurns} turns · ${sub.totalSteps} steps · ${sub.cacheHitRatio}% cache`;
+
+          info.appendChild(titleRow);
+          info.appendChild(subMeta);
+          left.appendChild(info);
+
+          const right = document.createElement('div');
+          right.className = 'subagent-right';
+
+          const rightMain = document.createElement('div');
+          rightMain.className = 'metric-val';
+          rightMain.style.fontSize = '12.5px';
+          rightMain.textContent = `${pct.toFixed(1)}% · ${fmtK(sub.usedTokens)}`;
+
+          const rightSub = document.createElement('div');
+          rightSub.className = 'metric-sub';
+          rightSub.textContent = `${fmtK(sub.cumulativeTokens)} cumulative`;
+
+          right.appendChild(rightMain);
+          right.appendChild(rightSub);
+
+          row.appendChild(left);
+          row.appendChild(right);
+          listEl.appendChild(row);
+        }
+      }
+
+      function humanizeModelClient(modelId, fallbackName) {
+        const lower = String(modelId || '').toLowerCase();
+        const map = {
+          'claude-opus-5-5-high': 'Claude Opus 5.5 (High)',
+          'claude-opus-5-5-medium': 'Claude Opus 5.5 (Medium)',
+          'claude-opus-5-5-low': 'Claude Opus 5.5 (Low)',
+          'claude-sonnet-5-5-high': 'Claude Sonnet 5.5 (High)',
+          'claude-sonnet-5-5-medium': 'Claude Sonnet 5.5 (Medium)',
+          'claude-sonnet-5-5-low': 'Claude Sonnet 5.5 (Low)',
+          'gpt-oss-120b-medium': 'GPT-OSS 120B (Medium)',
+        };
+        if (map[lower]) return map[lower];
+        if (fallbackName) return fallbackName.replace(/(\d) (\d)/g, '$1.$2');
+        return 'Gemini 4 Argon';
+      }
+
+      function render(data) {
+        if (!data) return;
+        const updatedEl = $('updated-at');
+        if (updatedEl) {
+          const dt = data.updatedAt ? new Date(data.updatedAt) : new Date();
+          updatedEl.textContent = `Updated ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+        const used = data.usedTokens || 0;
+        const limits = getNativeModelLimits(data.session?.modelId, data.session?.modelLimits);
+        const limit = limits.maxTokens || 1048576;
+        const ckptLimit = limits.checkpointLimit || 512000;
+        const maxOut = limits.maxOutputTokens || 65536;
+        const pct = limit > 0 ? (used / limit) * 100 : 0;
+        const clampedPct = Math.min(100, Math.max(0, pct));
+
+        // Update Model Context Limits section
+        const ckptPct = ckptLimit > 0 ? (used / ckptLimit) * 100 : 0;
+        const untilCkpt = Math.max(0, ckptLimit - used);
+        $('checkpoint-status-readout').textContent = `${ckptPct.toFixed(1)}% of ${fmtK(ckptLimit)} checkpoint`;
+        $('val-max-context').textContent = fmtK(limit);
+        $('sub-max-context').textContent = `${limit.toLocaleString('en-US')} maxTokens`;
+        $('val-checkpoint-limit').textContent = fmtK(ckptLimit);
+        $('sub-until-checkpoint').textContent =
+          untilCkpt > 0
+            ? `${fmtK(untilCkpt)} until auto-compact`
+            : 'Above auto-checkpoint threshold';
+        $('val-checkpoint-pct').textContent = `${ckptPct.toFixed(1)}%`;
+        $('sub-checkpoint-ratio').textContent = `${fmtK(used)} / ${fmtK(ckptLimit)} threshold`;
+        $('val-max-output').textContent = fmtK(maxOut);
+        $('sub-max-output').textContent = `${maxOut.toLocaleString('en-US')} maxOutputTokens`;
+
+        const marker = $('checkpoint-marker');
+        if (marker && limit > 0) {
+          const markerPos = Math.min(100, Math.max(0, (ckptLimit / limit) * 100));
+          marker.style.left = `${markerPos.toFixed(2)}%`;
+          marker.title = `Auto-Checkpoint Threshold: ${fmtK(ckptLimit)} (${markerPos.toFixed(1)}% of window)`;
+        }
+
+        $('tooltip-pill').textContent = `${pct.toFixed(1)}% · ${fmtK(used)} / ${fmtK(limit)}`;
+        $('sub-context-used').textContent = `${fmtK(used)} of ${fmtK(limit)} context used`;
+
+        const offset = CIRCUMFERENCE - (clampedPct / 100) * CIRCUMFERENCE;
+        const arc = $('ring-arc');
+        const dot = $('status-dot');
+        arc.style.strokeDasharray = `${CIRCUMFERENCE.toFixed(2)}`;
+        arc.style.strokeDashoffset = `${offset.toFixed(2)}`;
+
+        const accent = accentColorForPct(pct);
+        arc.style.stroke = accent;
+        if (dot) dot.style.background = accent;
+
+        const s = data.session;
+        if (s) {
+          currentParentId = s.parentConversationId || null;
+          const backBtn = $('back-parent-btn');
+          if (currentParentId) {
+            backBtn.style.display = 'inline-flex';
+          } else {
+            backBtn.style.display = 'none';
+          }
+
+          $('session-title').textContent = s.title || s.conversationId;
+          $('model-name').textContent = humanizeModelClient(s.modelId, s.modelDisplayName);
+          $('turn-badge').textContent = `${s.totalTurns} turns · ${fmtK((s.cumulative || {}).totalTokens || 0)} total`;
+
+          const cur = s.current || {};
+          const cum = s.cumulative || {};
+          const rem = Math.max(0, limit - used);
+          const remPct = Math.max(0, 100 - pct);
+          $('remaining-readout').textContent = `${fmtK(rem)} free (${remPct.toFixed(1)}%)`;
+
+          const cachedPct = limit > 0 ? Math.min(100, (cur.cacheReadTokens / limit) * 100) : 0;
+          const inputPct = limit > 0 ? Math.min(100 - cachedPct, (cur.inputTokens / limit) * 100) : 0;
+          const outputPct = limit > 0 ? Math.min(100 - cachedPct - inputPct, (cur.outputTokens / limit) * 100) : 0;
+
+          $('bar-cached').style.width = `${cachedPct.toFixed(2)}%`;
+          $('bar-input').style.width = `${inputPct.toFixed(2)}%`;
+          $('bar-output').style.width = `${outputPct.toFixed(2)}%`;
+
+          $('val-cached').textContent = fmtK(cur.cacheReadTokens);
+          $('sub-cache-hit').textContent = `${(cur.cacheHitRatio || 0).toFixed(1)}% cache hit ratio`;
+          $('val-input').textContent = fmtK(cur.inputTokens);
+          $('sub-input').textContent = `${fmtK(cum.inputTokens)} cumulative uncached`;
+          $('val-output').textContent = fmtK(cur.outputTokens);
+          $('sub-cum-output').textContent = `${fmtK(cum.outputTokens)} cumulative output`;
+          $('val-steps').textContent = `${s.totalSteps} steps`;
+          $('sub-tools').textContent = `${s.totalToolCalls} tool calls`;
+
+          const hist = Array.isArray(s.history) ? s.history : [];
+          const maxTurnTokens = Math.max(limit * 0.15, ...hist.map((h) => h.usedTokens || 0), 1);
+          const spark = $('sparkline');
+          spark.innerHTML = '';
+          for (const h of hist) {
+            const bar = document.createElement('div');
+            bar.className = 'spark-bar';
+            const heightPct = Math.max(8, Math.min(100, ((h.usedTokens || 0) / maxTurnTokens) * 100));
+            bar.style.height = `${heightPct.toFixed(1)}%`;
+            const turnPct = ((h.usedTokens || 0) / limit) * 100;
+            const label = `Turn #${h.turnNumber} (step ${h.stepIndex}): ${fmtK(h.usedTokens)} (${turnPct.toFixed(1)}%)`;
+            bar.title = label;
+            bar.addEventListener('mouseenter', () => {
+              $('spark-hover-label').textContent = label;
+            });
+            spark.appendChild(bar);
+          }
+        }
+
+        if (Array.isArray(data.recentSessions)) {
+          const sel = $('session-select');
+          const activeId = data.conversationId || selectedConvId;
+          const sig = data.recentSessions.map((r) => `${r.id}:${r.usedTokens}:${r.title}`).join('|');
+          if (sel.dataset.sig !== sig) {
+            sel.dataset.sig = sig;
+            sel.innerHTML = '';
+            for (const r of data.recentSessions) {
+              const opt = document.createElement('option');
+              opt.value = r.id;
+              const prefix = r.parentConversationId ? `↳ [${r.agentName || 'sub'}] ` : '';
+              opt.textContent = `${prefix}${r.title.slice(0, 32)} (${fmtK(r.usedTokens)})`;
+              if (r.id === activeId) opt.selected = true;
+              sel.appendChild(opt);
+            }
+          }
+        }
+      }
+
+      async function poll(manual = false) {
+        const btn = $('refresh-btn');
+        if (manual && btn) {
+          btn.classList.add('spinning');
+        }
+        try {
+          const conv = selectedConvId || window.sidecar?.conversationId || '';
+          const q = new URLSearchParams();
+          if (conv) q.set('conversationId', conv);
+          const qs = q.toString();
+          const data = await apiGet(qs ? `/api/context?${qs}` : '/api/context');
+          $('live-status').textContent = 'Refresh';
+          render(data);
+        } catch (err) {
+          $('live-status').textContent = 'Refresh';
+        } finally {
+          if (manual && btn) {
+            setTimeout(() => btn.classList.remove('spinning'), 350);
+          }
+        }
+      }
+
+      $('back-parent-btn').addEventListener('click', () => {
+        if (currentParentId) {
+          selectedConvId = currentParentId;
+          poll(true);
+        }
+      });
+
+      $('ring-btn').addEventListener('click', () => poll(true));
+      $('refresh-btn').addEventListener('click', () => poll(true));
+
+      $('session-select').addEventListener('change', (e) => {
+        selectedConvId = e.target.value;
+        poll(true);
+      });
+
+      poll();
+      setInterval(() => poll(false), 1500);
+    })();
+  </script>
+</body>
+</html>

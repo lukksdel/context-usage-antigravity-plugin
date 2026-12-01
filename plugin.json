@@ -1,0 +1,13 @@
+{
+  "name": "context-usage",
+  "displayName": "Context Usage",
+  "description": "Live session context window usage ring, percentage tooltip pill, and token breakdown sidecar widget.",
+  "version": "1.0.0",
+  "author": "lukksdel",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Context Usage widget for this session",
+    "Show current context window usage and cache hit ratio",
+    "Check how many tokens this conversation has used"
+  ]
+}

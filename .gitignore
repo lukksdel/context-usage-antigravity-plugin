@@ -1,0 +1,18 @@
+# Dependencies (plugin has zero runtime dependencies)
+node_modules/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.env
+.env.*
+tmp/

@@ -1,0 +1,6 @@
+{
+  "name": "context_widget",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Live session context window usage sidecar widget"
+}
